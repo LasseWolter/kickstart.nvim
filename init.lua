@@ -719,6 +719,23 @@ require('lazy').setup({
       local luasnip = require 'luasnip'
       luasnip.config.setup {}
 
+      local s, i = luasnip.snippet, luasnip.insert_node
+      local fmt = require('luasnip.extras.fmt').fmt
+
+      luasnip.add_snippets('go', {
+        s(
+          'iferr',
+          fmt(
+            [[
+              if err != nil {{
+                  return {}
+              }}
+            ]],
+            { i(1, 'err') }
+          )
+        ),
+      })
+
       cmp.setup {
         snippet = {
           expand = function(args)
@@ -1031,7 +1048,7 @@ end, { desc = 'Reveal current file in NERDTree' })
 vim.keymap.set('n', '<leader>z', '<cmd>NERDTreeClose<CR>', { desc = 'Close NERDTree' })
 
 -- <Left> collapses the folder under the cursor, or the folder containing the file under the cursor
-vim.cmd([[
+vim.cmd [[
   function! NERDTreeArrowLeft()
     let l:node = g:NERDTreeFileNode.GetSelected()
     if empty(l:node)
@@ -1043,7 +1060,7 @@ vim.cmd([[
       call feedkeys('x', 'i')
     endif
   endfunction
-]])
+]]
 
 vim.api.nvim_create_autocmd('FileType', {
   pattern = 'nerdtree',
