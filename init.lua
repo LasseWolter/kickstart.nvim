@@ -194,7 +194,14 @@ end
 -- NOTE: Here is where you install your plugins.
 require('lazy').setup({
   -- NOTE: Plugins can be added with a link (or for a github repo: 'owner/repo' link).
-  'preservim/nerdtree',
+  {
+    'preservim/nerdtree',
+    -- NERDTree reads its map variables when the plugin is sourced, so they must be set in init
+    init = function()
+      vim.g.NERDTreeMapOpenVSplit = 'v'
+      vim.g.NERDTreeMapOpenSplit = 's'
+    end,
+  },
   'tpope/vim-sleuth', -- Detect tabstop and shiftwidth automatically
   'tpope/vim-fugitive',
   'tpope/vim-rhubarb',
@@ -1060,6 +1067,20 @@ vim.cmd [[
       call feedkeys('x', 'i')
     endif
   endfunction
+
+  " t on a file opens it in a new tab that mirrors the current tree on the left,
+  " IDE-style, and focuses the file. Directories keep the default t behaviour.
+  function! NERDTreeOpenInTabMirrored(node)
+    execute 'tabedit ' . fnameescape(a:node.path.str())
+    NERDTreeMirror
+    wincmd p
+  endfunction
+
+  call NERDTreeAddKeyMap({
+    \ 'key': 't',
+    \ 'scope': 'FileNode',
+    \ 'callback': 'NERDTreeOpenInTabMirrored',
+    \ 'quickhelpText': 'open in new tab with tree mirrored' })
 ]]
 
 vim.api.nvim_create_autocmd('FileType', {
