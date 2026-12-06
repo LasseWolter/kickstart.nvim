@@ -61,6 +61,20 @@ vim.opt.signcolumn = 'yes'
 -- Decrease update time
 vim.opt.updatetime = 250
 
+-- Rounded border around floating windows (hover, signature help, diagnostics)
+vim.o.winborder = 'rounded'
+
+-- Reload files changed outside Neovim (buffers with unsaved edits are left alone)
+vim.opt.autoread = true
+vim.api.nvim_create_autocmd({ 'FocusGained', 'BufEnter', 'CursorHold', 'CursorHoldI' }, {
+  group = vim.api.nvim_create_augroup('auto-reload', { clear = true }),
+  callback = function()
+    if vim.fn.mode() ~= 'c' and vim.fn.getcmdwintype() == '' then
+      vim.cmd 'checktime'
+    end
+  end,
+})
+
 -- Decrease mapped sequence wait time
 -- Displays which-key popup sooner
 vim.opt.timeoutlen = 300
@@ -360,8 +374,11 @@ require('lazy').setup({
               preview_height = 0.65,
             },
           },
-          -- mappings = {
-          --   i = { ['<c-enter>'] = 'to_fuzzy_refine' },
+          -- <C-s> opens in a horizontal split, matching NERDTree's 's'
+          mappings = {
+            i = { ['<C-s>'] = 'select_horizontal' },
+            n = { ['<C-s>'] = 'select_horizontal' },
+          },
         },
         pickers = {
           lsp_references = { entry_maker = custom_lsp_entry_maker() },
@@ -822,6 +839,20 @@ require('lazy').setup({
     'folke/tokyonight.nvim',
     priority = 1000, -- Make sure to load this before all the other start plugins.
     init = function()
+      -- Make the line between splits visible (themes often draw it near the bg colour)
+      vim.api.nvim_create_autocmd('ColorScheme', {
+        group = vim.api.nvim_create_augroup('visible-win-separator', { clear = true }),
+        callback = function()
+          vim.api.nvim_set_hl(0, 'WinSeparator', { fg = '#565f89' })
+          -- Set floats (hover, diagnostics) apart from the buffer behind them
+          vim.api.nvim_set_hl(0, 'NormalFloat', { bg = '#1a1b26' })
+          vim.api.nvim_set_hl(0, 'FloatBorder', { fg = '#565f89', bg = '#1a1b26' })
+          -- Filename bar at the top of each split: shaded band, brighter in the active one
+          vim.api.nvim_set_hl(0, 'WinBar', { fg = '#c0caf5', bg = '#292e42', bold = true })
+          vim.api.nvim_set_hl(0, 'WinBarNC', { fg = '#737aa2', bg = '#292e42' })
+        end,
+      })
+
       -- Load the colorscheme here.
       -- Like many other themes, this one has different styles, and you could load
       -- any other, such as 'tokyonight-storm', 'tokyonight-moon', or 'tokyonight-day'.
@@ -867,6 +898,21 @@ require('lazy').setup({
       statusline.section_location = function()
         return '%2l:%-2v'
       end
+
+      -- One global statusline at the bottom; each split shows its filename
+      -- in a winbar at the top instead.
+      vim.o.laststatus = 3
+      vim.api.nvim_create_autocmd({ 'BufWinEnter', 'FileType' }, {
+        group = vim.api.nvim_create_augroup('filename-winbar', { clear = true }),
+        callback = function(args)
+          local win = vim.api.nvim_get_current_win()
+          if vim.api.nvim_win_get_buf(win) ~= args.buf or vim.api.nvim_win_get_config(win).relative ~= '' then
+            return
+          end
+          local special = vim.bo[args.buf].buftype ~= '' or vim.bo[args.buf].filetype == 'nerdtree'
+          vim.wo[win].winbar = special and '' or ' %f %m%='
+        end,
+      })
 
       -- ... and there is more!
       --  Check out: https://github.com/echasnovski/mini.nvim
