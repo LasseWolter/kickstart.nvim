@@ -75,6 +75,37 @@ vim.api.nvim_create_autocmd({ 'FocusGained', 'BufEnter', 'CursorHold', 'CursorHo
   end,
 })
 
+-- Auto-save modified file buffers when Neovim loses focus (needs tmux
+-- focus-events on) and every 30 seconds. Unnamed, special and read-only
+-- buffers are skipped.
+local function auto_save()
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    local bo = vim.bo[buf]
+    if
+      vim.api.nvim_buf_is_loaded(buf)
+      and bo.modified
+      and bo.buftype == ''
+      and bo.modifiable
+      and not bo.readonly
+      and vim.api.nvim_buf_get_name(buf) ~= ''
+    then
+      vim.api.nvim_buf_call(buf, function()
+        vim.cmd 'silent! update'
+      end)
+    end
+  end
+end
+vim.api.nvim_create_autocmd('FocusLost', {
+  group = vim.api.nvim_create_augroup('auto-save', { clear = true }),
+  callback = auto_save,
+})
+vim.fn.timer_start(30000, function()
+  -- Saving mid-insert would fire write hooks (e.g. linting) while typing
+  if not vim.fn.mode():match '^[ic]' then
+    auto_save()
+  end
+end, { ['repeat'] = -1 })
+
 -- Decrease mapped sequence wait time
 -- Displays which-key popup sooner
 vim.opt.timeoutlen = 300
