@@ -319,6 +319,7 @@ require('lazy').setup({
 
   { -- Fuzzy Finder (files, lsp, etc)
     'nvim-telescope/telescope.nvim',
+    branch = 'master', -- 0.1.x still calls the deprecated vim.lsp.util.jump_to_location
     event = 'VimEnter',
     dependencies = {
       'nvim-lua/plenary.nvim',
